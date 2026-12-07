@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png"><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-title" content="かたちゃんキャッチ"><style id="home-install-style">
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png"><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-title" content="かたちゃんキャッチ"><style id="home-install-style">
 #btnInstallHome{margin-top:10px;min-height:42px;font-size:13px;letter-spacing:.04em;}
 #installHomeSheet{z-index:30;touch-action:pan-y;}
 #installHomeSheet .card{touch-action:pan-y;overflow-y:auto;}
@@ -1124,10 +1124,15 @@ function open(){ $('rankSheet').hidden=false;refresh();} $('rankStart').onclick=
   }
   window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;sync();});
   window.addEventListener('appinstalled',function(){installed=true;deferred=null;sync();});
-  btn.addEventListener('click',async function(){
+  btn.addEventListener('click',function(){
     if(standalone()||installed){sync();return;}
-    if(deferred){var ev=deferred;deferred=null;try{await ev.prompt();var choice=await ev.userChoice;if(choice&&choice.outcome==='accepted'){installed=true;sync();}return;}catch(e){guide();return;}}
-    guide();
+    var count=13, key='katachan-home-icon-v1:'+new URL('./',location.href).pathname, index=-1;
+    try { var saved=localStorage.getItem(key); if(saved!==null && /^\d+$/.test(saved)) index=Number(saved); } catch(e) {}
+    if(!Number.isInteger(index)||index<0||index>=count){
+      index=Math.floor(Math.random()*count);
+      try {localStorage.setItem(key,String(index));} catch(e){}
+    }
+    location.assign('./install/'+String(index).padStart(2,'0')+'.html');
   });
   close.addEventListener('click',function(){sheet.hidden=true;btn.focus();});
   sheet.addEventListener('click',function(e){if(e.target===sheet){sheet.hidden=true;btn.focus();}});
