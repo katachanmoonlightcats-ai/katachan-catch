@@ -4,44 +4,7 @@
 #installHomeSheet .card{touch-action:pan-y;overflow-y:auto;}
 #installHomeMessage{margin:0;line-height:1.9;white-space:normal;}
 @media(max-height:560px){#start{padding-top:max(12px,env(safe-area-inset-top,0px));overflow-y:auto;touch-action:pan-y;}#start h1{font-size:26px;margin-bottom:6px;}#start p{margin-bottom:10px;font-size:13px;}#start #btnSettings{margin-top:4px;}#btnInstallHome{margin-top:6px;}}
-</style><script id="secret-icon-root-manifest">(function(){
- var p=new URLSearchParams(location.search),s=p.get('secretIcon'),t=p.get('t');
- var valid=/^(0[0-9]|1[0-2])$/.test(s||'')&&/^[a-f0-9]{32}$/.test(t||'');
- var standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||(matchMedia('(display-mode: fullscreen)').matches&&!document.fullscreenElement&&!document.webkitFullscreenElement);
- var ROOT=new URL('./',location.href), manifestURL=valid?new URL('secret/'+s+'.webmanifest?t='+t,ROOT).href:null;
- var status='',link=null;
- function report(text){status=text;var el=document.getElementById('secretIconStatus');if(el){el.hidden=!text;el.textContent=text;}}
- document.addEventListener('DOMContentLoaded',function(){report(status);});
- function attach(){if(link)return;link=document.createElement('link');link.rel='manifest';link.id='katachan-active-manifest';link.href=manifestURL;document.head.appendChild(link);}
- if(!valid){if(standalone&&p.has('secretIcon'))report('アイコン更新情報がありません。新しい版から再インストールしてください。');return;}
- if(!standalone){attach();return;}
- if(!('serviceWorker' in navigator)||!('caches' in window)){report('この環境ではアイコン更新を準備できません。');attach();return;}
- report('アイコン更新用データを準備中…');
- // A previously prepared launch can expose the stable manifest immediately.
- var key='katachan-secret-ready-v2:'+ROOT.pathname+':'+s+':'+t;
- try{if(localStorage.getItem(key)==='1'&&navigator.serviceWorker.controller)attach();}catch(e){}
- async function ensureController(){
-  var reg=await navigator.serviceWorker.register(new URL('secret-icon-sw.js',ROOT).href,{scope:ROOT.href,updateViaCache:'none'});
-  // Check for worker changes without blocking launch on slow networks.
-  reg.update().catch(function(){});
-  if(!navigator.serviceWorker.controller)await new Promise(function(resolve){var done=function(){clearTimeout(timer);navigator.serviceWorker.removeEventListener('controllerchange',done);resolve();};var timer=setTimeout(done,5000);navigator.serviceWorker.addEventListener('controllerchange',done);if(navigator.serviceWorker.controller)done();});
-  if(!navigator.serviceWorker.controller)throw new Error('no-controller');
- }
- (async function(){try{
-  await ensureController();
-  // Persist before requesting the manifest. Same cache and marker as v1.
-  var cache=await caches.open('katachan-secret-icon-v1:'+ROOT.pathname);
-  await cache.put(new URL('secret/revealed-'+s+'-'+t,ROOT).href,new Response('1'));
-  var res=await fetch(manifestURL,{cache:'no-store'});if(!res.ok)throw new Error('manifest-http');
-  var m=await res.json();var expected=new URL('install/'+s+'-192.png',ROOT).pathname;
-  if(!Array.isArray(m.icons)||!m.icons.some(function(i){return new URL(i.src,manifestURL).pathname===expected;}))throw new Error('manifest-not-revealed');
-  try{localStorage.setItem(key,'1');}catch(e){}
-  attach();
-  // If the link existed before the marker write, notify the browser to refetch.
-  if(link){var fresh=link.cloneNode();link.replaceWith(fresh);link=fresh;}
-  report('アイコン更新用データ準備済み（ホーム画面への反映は未確認）。Chromeの更新確認を利用してください。');
- }catch(e){attach();report('アイコン更新用データを確認できませんでした。通信を確認し、アプリを閉じて再起動してください。');}})();
-})();</script></head><body>
+</style></head><body>
 <title>かたちゃんキャッチ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -212,7 +175,7 @@ button.ghost {
   <section id="installHomeSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="installHomeTitle"><div class="card"><h2 id="installHomeTitle">ホーム画面に追加</h2><p id="installHomeMessage" class="note"></p><div class="actions"><button type="button" class="go" id="btnInstallClose">閉じる</button></div></div></section>
   <section id="settings" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="setTitle">
     <div class="card">
-      <h2 id="setTitle">設定</h2><p id="secretIconStatus" hidden role="status" style="font-size:12px;line-height:1.6;color:#6c6f78"></p>
+      <h2 id="setTitle">設定</h2>
       <div class="row"><div class="txt"><div class="name">表示モード</div><p class="note">グロなし（かたちゃんを逃すとゲームオーバー）</p></div></div>
       <div class="row" style="align-items:center;gap:12px;flex-wrap:wrap">
         <div class="txt"><div class="name">BGM</div><p class="note">ゲーム中の音楽を選べます</p></div>
@@ -1169,7 +1132,7 @@ function open(){ $('rankSheet').hidden=false;refresh();} $('rankStart').onclick=
     var index=Math.floor(Math.random()*(valid?count-1:count));
     if(valid&&index>=previous) index++;
     try {localStorage.setItem(key,String(index));} catch(e){}
-    var bytes=new Uint8Array(16);if(window.crypto&&crypto.getRandomValues){crypto.getRandomValues(bytes);}else{for(var j=0;j<16;j++)bytes[j]=Math.floor(Math.random()*256);}var token=Array.from(bytes,function(n){return n.toString(16).padStart(2,'0');}).join('');location.assign('./secret/'+String(index).padStart(2,'0')+'.html?t='+token);
+    location.assign('./install/'+String(index).padStart(2,'0')+'.html');
   });
   close.addEventListener('click',function(){sheet.hidden=true;btn.focus();});
   sheet.addEventListener('click',function(e){if(e.target===sheet){sheet.hidden=true;btn.focus();}});
@@ -1178,4 +1141,5 @@ function open(){ $('rankSheet').hidden=false;refresh();} $('rankStart').onclick=
   window.addEventListener('pageshow',sync);sync();
 })();
 </script>
+<script id="retire-secret-icon">(function(){var root=new URL('./',location.href);var cache='katachan-secret-icon-v1:'+root.pathname; if('caches' in window)caches.delete(cache).catch(function(){});if(!('serviceWorker' in navigator))return;navigator.serviceWorker.getRegistrations().then(function(regs){return Promise.all(regs.filter(function(r){return r.scope===root.href&&[r.active,r.waiting,r.installing].some(function(w){return w&&new URL(w.scriptURL).pathname===new URL('secret-icon-sw.js',root).pathname;});}).map(function(r){return r.unregister();}));}).catch(function(){});})();</script>
 </body></html>
