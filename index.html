@@ -7,20 +7,40 @@
 </style><script id="secret-icon-root-manifest">(function(){
  var p=new URLSearchParams(location.search),s=p.get('secretIcon'),t=p.get('t');
  var valid=/^(0[0-9]|1[0-2])$/.test(s||'')&&/^[a-f0-9]{32}$/.test(t||'');
- var standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
- if(!valid)return;
- var link=document.createElement('link');link.rel='manifest';link.id='katachan-active-manifest';
- link.href=valid?'./secret/'+s+'.webmanifest?t='+t:'./manifest.webmanifest';
- document.head.appendChild(link);
- if(!valid||!standalone||!('serviceWorker' in navigator))return;
+ var standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||(matchMedia('(display-mode: fullscreen)').matches&&!document.fullscreenElement&&!document.webkitFullscreenElement);
+ var ROOT=new URL('./',location.href), manifestURL=valid?new URL('secret/'+s+'.webmanifest?t='+t,ROOT).href:null;
+ var status='',link=null;
+ function report(text){status=text;var el=document.getElementById('secretIconStatus');if(el){el.hidden=!text;el.textContent=text;}}
+ document.addEventListener('DOMContentLoaded',function(){report(status);});
+ function attach(){if(link)return;link=document.createElement('link');link.rel='manifest';link.id='katachan-active-manifest';link.href=manifestURL;document.head.appendChild(link);}
+ if(!valid){if(standalone&&p.has('secretIcon'))report('アイコン更新情報がありません。新しい版から再インストールしてください。');return;}
+ if(!standalone){attach();return;}
+ if(!('serviceWorker' in navigator)||!('caches' in window)){report('この環境ではアイコン更新を準備できません。');attach();return;}
+ report('アイコン更新用データを準備中…');
+ // A previously prepared launch can expose the stable manifest immediately.
+ var key='katachan-secret-ready-v2:'+ROOT.pathname+':'+s+':'+t;
+ try{if(localStorage.getItem(key)==='1'&&navigator.serviceWorker.controller)attach();}catch(e){}
+ async function ensureController(){
+  var reg=await navigator.serviceWorker.register(new URL('secret-icon-sw.js',ROOT).href,{scope:ROOT.href,updateViaCache:'none'});
+  // Check for worker changes without blocking launch on slow networks.
+  reg.update().catch(function(){});
+  if(!navigator.serviceWorker.controller)await new Promise(function(resolve){var done=function(){clearTimeout(timer);navigator.serviceWorker.removeEventListener('controllerchange',done);resolve();};var timer=setTimeout(done,5000);navigator.serviceWorker.addEventListener('controllerchange',done);if(navigator.serviceWorker.controller)done();});
+  if(!navigator.serviceWorker.controller)throw new Error('no-controller');
+ }
  (async function(){try{
-  await navigator.serviceWorker.register('./secret-icon-sw.js',{scope:'./'});await navigator.serviceWorker.ready;
-  var controller=navigator.serviceWorker.controller;
-  if(!controller){await new Promise(function(resolve){var done=function(){navigator.serviceWorker.removeEventListener('controllerchange',done);resolve();};navigator.serviceWorker.addEventListener('controllerchange',done,{once:true});setTimeout(done,3000);});controller=navigator.serviceWorker.controller;}
-  if(!controller)return;
-  var ch=new MessageChannel();ch.port1.onmessage=function(e){if(e.data&&e.data.ok){var fresh=link.cloneNode();link.replaceWith(fresh);link=fresh;}ch.port1.close();};
-  controller.postMessage({type:'katachan-secret-reveal',slot:s,token:t},[ch.port2]);
- }catch(e){/* game remains available */}})();
+  await ensureController();
+  // Persist before requesting the manifest. Same cache and marker as v1.
+  var cache=await caches.open('katachan-secret-icon-v1:'+ROOT.pathname);
+  await cache.put(new URL('secret/revealed-'+s+'-'+t,ROOT).href,new Response('1'));
+  var res=await fetch(manifestURL,{cache:'no-store'});if(!res.ok)throw new Error('manifest-http');
+  var m=await res.json();var expected=new URL('install/'+s+'-192.png',ROOT).pathname;
+  if(!Array.isArray(m.icons)||!m.icons.some(function(i){return new URL(i.src,manifestURL).pathname===expected;}))throw new Error('manifest-not-revealed');
+  try{localStorage.setItem(key,'1');}catch(e){}
+  attach();
+  // If the link existed before the marker write, notify the browser to refetch.
+  if(link){var fresh=link.cloneNode();link.replaceWith(fresh);link=fresh;}
+  report('アイコン更新用データ準備済み（ホーム画面への反映は未確認）。Chromeの更新確認を利用してください。');
+ }catch(e){attach();report('アイコン更新用データを確認できませんでした。通信を確認し、アプリを閉じて再起動してください。');}})();
 })();</script></head><body>
 <title>かたちゃんキャッチ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -192,7 +212,7 @@ button.ghost {
   <section id="installHomeSheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="installHomeTitle"><div class="card"><h2 id="installHomeTitle">ホーム画面に追加</h2><p id="installHomeMessage" class="note"></p><div class="actions"><button type="button" class="go" id="btnInstallClose">閉じる</button></div></div></section>
   <section id="settings" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="setTitle">
     <div class="card">
-      <h2 id="setTitle">設定</h2>
+      <h2 id="setTitle">設定</h2><p id="secretIconStatus" hidden role="status" style="font-size:12px;line-height:1.6;color:#6c6f78"></p>
       <div class="row"><div class="txt"><div class="name">表示モード</div><p class="note">グロなし（かたちゃんを逃すとゲームオーバー）</p></div></div>
       <div class="row" style="align-items:center;gap:12px;flex-wrap:wrap">
         <div class="txt"><div class="name">BGM</div><p class="note">ゲーム中の音楽を選べます</p></div>
