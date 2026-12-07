@@ -4,7 +4,24 @@
 #installHomeSheet .card{touch-action:pan-y;overflow-y:auto;}
 #installHomeMessage{margin:0;line-height:1.9;white-space:normal;}
 @media(max-height:560px){#start{padding-top:max(12px,env(safe-area-inset-top,0px));overflow-y:auto;touch-action:pan-y;}#start h1{font-size:26px;margin-bottom:6px;}#start p{margin-bottom:10px;font-size:13px;}#start #btnSettings{margin-top:4px;}#btnInstallHome{margin-top:6px;}}
-</style></head><body>
+</style><script id="secret-icon-root-manifest">(function(){
+ var p=new URLSearchParams(location.search),s=p.get('secretIcon'),t=p.get('t');
+ var valid=/^(0[0-9]|1[0-2])$/.test(s||'')&&/^[a-f0-9]{32}$/.test(t||'');
+ var standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
+ if(!valid)return;
+ var link=document.createElement('link');link.rel='manifest';link.id='katachan-active-manifest';
+ link.href=valid?'./secret/'+s+'.webmanifest?t='+t:'./manifest.webmanifest';
+ document.head.appendChild(link);
+ if(!valid||!standalone||!('serviceWorker' in navigator))return;
+ (async function(){try{
+  await navigator.serviceWorker.register('./secret-icon-sw.js',{scope:'./'});await navigator.serviceWorker.ready;
+  var controller=navigator.serviceWorker.controller;
+  if(!controller){await new Promise(function(resolve){var done=function(){navigator.serviceWorker.removeEventListener('controllerchange',done);resolve();};navigator.serviceWorker.addEventListener('controllerchange',done,{once:true});setTimeout(done,3000);});controller=navigator.serviceWorker.controller;}
+  if(!controller)return;
+  var ch=new MessageChannel();ch.port1.onmessage=function(e){if(e.data&&e.data.ok){var fresh=link.cloneNode();link.replaceWith(fresh);link=fresh;}ch.port1.close();};
+  controller.postMessage({type:'katachan-secret-reveal',slot:s,token:t},[ch.port2]);
+ }catch(e){/* game remains available */}})();
+})();</script></head><body>
 <title>かたちゃんキャッチ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1126,13 +1143,13 @@ function open(){ $('rankSheet').hidden=false;refresh();} $('rankStart').onclick=
   window.addEventListener('appinstalled',function(){installed=true;deferred=null;sync();});
   btn.addEventListener('click',function(){
     if(standalone()||installed){sync();return;}
-    var count=13, key='katachan-home-icon-v1:'+new URL('./',location.href).pathname, index=-1;
-    try { var saved=localStorage.getItem(key); if(saved!==null && /^\d+$/.test(saved)) index=Number(saved); } catch(e) {}
-    if(!Number.isInteger(index)||index<0||index>=count){
-      index=Math.floor(Math.random()*count);
-      try {localStorage.setItem(key,String(index));} catch(e){}
-    }
-    location.assign('./install/'+String(index).padStart(2,'0')+'.html');
+    var count=13, key='katachan-home-icon-v1:'+new URL('./',location.href).pathname, previous=-1;
+    try { var saved=localStorage.getItem(key); if(saved!==null && /^\d+$/.test(saved)) previous=Number(saved); } catch(e) {}
+    var valid=Number.isInteger(previous)&&previous>=0&&previous<count;
+    var index=Math.floor(Math.random()*(valid?count-1:count));
+    if(valid&&index>=previous) index++;
+    try {localStorage.setItem(key,String(index));} catch(e){}
+    var bytes=new Uint8Array(16);if(window.crypto&&crypto.getRandomValues){crypto.getRandomValues(bytes);}else{for(var j=0;j<16;j++)bytes[j]=Math.floor(Math.random()*256);}var token=Array.from(bytes,function(n){return n.toString(16).padStart(2,'0');}).join('');location.assign('./secret/'+String(index).padStart(2,'0')+'.html?t='+token);
   });
   close.addEventListener('click',function(){sheet.hidden=true;btn.focus();});
   sheet.addEventListener('click',function(e){if(e.target===sheet){sheet.hidden=true;btn.focus();}});
