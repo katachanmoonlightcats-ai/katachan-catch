@@ -163,6 +163,7 @@ button.ghost {
     <div class="cry" style="color:#a52b48">痛かった</div>
     <p class="score"><b id="finalScore">0</b>キャッチ</p>
     <p class="best" id="bestLine"></p>
+    <div id="overTitle" class="kata-score-title" hidden></div>
     <button class="go" id="btnRetry" type="button">もう一度</button><button class="ghost" id="rankOver" style="margin-top:8px">ランキング</button><div id="rankOverRank"></div><div id="rankOverStatus" role="status"></div>
   </section>
 
@@ -263,7 +264,13 @@ button.ghost {
   if(window.ResizeObserver)new ResizeObserver(syncAfterLayout).observe(stage);
   syncAfterLayout();
 })();
-</script><section id="rankSheet" class="sheet" hidden style="z-index:20;touch-action:pan-y"><div class="card"><h2>ランキング</h2><div id="rankCurrentScore" hidden style="text-align:center;margin:12px 0 18px;font-weight:bold;font-size:clamp(18px,4vw,24px)">あなたのベストスコアは<br><strong id="rankCurrentValue" style="font-size:clamp(40px,10vw,64px);color:#b45309;font-variant-numeric:tabular-nums"></strong><br>です！</div><label>公開ニックネーム（登録後変更不可・本名不要）<input id="rankName" maxlength="24" style="width:100%;font:inherit;box-sizing:border-box;user-select:text"></label><button class="ghost" id="rankSave">登録・送信</button><div id="rankStatus" role="status"></div><div id="rankMe"></div><ol id="rankList" style="max-height:35vh;overflow:auto;touch-action:pan-y"></ol><button class="ghost" id="rankClose">閉じる</button></div></section></main>
+</script><style id="kata-title-style">
+.kata-score-title{display:inline-block;max-width:100%;box-sizing:border-box;align-self:center;padding:4px 12px;border:1px solid #b58a47;border-radius:999px;background:#fff7e5;color:#84531b;font-weight:700;font-size:clamp(12px,3.6vw,16px);line-height:1.5;overflow-wrap:anywhere;text-align:center;}
+.kata-score-title[data-tier="2"]{border-color:#76518d;background:#f5edfc;color:#633a80;}
+#overTitle{margin:-18px 0 12px;}#rankMyTitle{margin:0 auto;}
+#rankMyTitle[data-tier="0"]{border-color:#ded9df;background:#faf9fb;color:#6c6f78;font-weight:400;}
+#rankList .kata-score-title{display:table;margin:5px 0 2px;font-size:12px;padding:2px 8px;}
+</style><section id="rankSheet" class="sheet" hidden style="z-index:20;touch-action:pan-y"><div class="card"><h2>ランキング</h2><div id="rankMyTitle" class="kata-score-title" aria-live="polite"></div><div id="rankCurrentScore" hidden style="text-align:center;margin:12px 0 18px;font-weight:bold;font-size:clamp(18px,4vw,24px)">あなたのベストスコアは<br><strong id="rankCurrentValue" style="font-size:clamp(40px,10vw,64px);color:#b45309;font-variant-numeric:tabular-nums"></strong><br>です！</div><label>公開ニックネーム（登録後変更不可・本名不要）<input id="rankName" maxlength="24" style="width:100%;font:inherit;box-sizing:border-box;user-select:text"></label><button class="ghost" id="rankSave">登録・送信</button><div id="rankStatus" role="status"></div><div id="rankMe"></div><ol id="rankList" style="max-height:35vh;overflow:auto;touch-action:pan-y"></ol><button class="ghost" id="rankClose">閉じる</button></div></section></main>
 
 <script>
 (function () {
@@ -507,8 +514,8 @@ button.ghost {
     try { localStorage.setItem("katachan-gameovers-effects", String(goCount)); } catch (e) {}
     if (score > best) { best = score; try { localStorage.setItem("spoon-best-effects", String(best)); } catch (e) {} }
     elFinal.textContent = String(score);
-    if(window.kataRankSubmit) window.kataRankSubmit(score);
     elBest.textContent = "ベスト " + best;
+    if(window.kataRankSubmit) window.kataRankSubmit(score);
     over = { kind: item.kind, bonusId: item.bonusId, costumeId: item.costumeId, x: item.x, y: item.y, rot: item.rot, vy: item.vy, t: 0, landed: false, floorRot: 2.4 + (Math.random() - 0.5) * 0.5 };
     items = [];
   }
@@ -565,11 +572,33 @@ button.ghost {
     if (amuEffects.length > 6) amuEffects.shift();
   }
   function amuLayout(relX) {
-    var w = Math.min(spriteW * 1.15, H * 0.23, W * 0.23);
-    var h = w * 149 / 252;
-    var x = Math.max(w / 2 + 5, Math.min(W - w / 2 - 5, relX * W));
-    var y = H - h - 8;
-    return {w:w, h:h, x:x, y:y, mouthX:x-w*0.19, mouthY:y+h*0.88};
+    // Work in canvas CSS pixels, restricted to the actually visible viewport.
+    var r=cv.getBoundingClientRect(), vv=window.visualViewport;
+    var style=getComputedStyle(document.documentElement);
+    var vx=vv?vv.offsetLeft:0, vy=vv?vv.offsetTop:0;
+    var vw=vv?vv.width:window.innerWidth, vh=vv?vv.height:window.innerHeight;
+    var left=Math.max(0,vx+(parseFloat(style.paddingLeft)||0)-r.left)+8;
+    var right=Math.min(W,vx+vw-(parseFloat(style.paddingRight)||0)-r.left)-8;
+    var top=Math.max(0,vy+(parseFloat(style.paddingTop)||0)-r.top)+8;
+    var bottom=Math.min(H,vy+vh-(parseFloat(style.paddingBottom)||0)-r.top)-8;
+    var aw=Math.max(1,right-left), ah=Math.max(1,bottom-top);
+    var w=Math.min(spriteW*1.15,ah*0.23,aw*0.23,112);
+    var h=w*149/252;
+    // Keep the entire entrance, chewing bob, text and heart inside the screen.
+    var y=Math.max(top+Math.min(ah*0.35,Math.max(24,h*0.95)),bottom-h-Math.max(8,h*0.26));
+    y=Math.min(y,bottom-h);
+    var logo=document.getElementById('chair-project-logo');
+    if(logo){
+      var lr=logo.getBoundingClientRect();
+      if(lr.width>0 && lr.height>0 && lr.top-r.top<y+h+8 && lr.bottom-r.top>y-Math.max(24,h*0.9)){
+        var gapRight=lr.left-r.left-8;
+        if(gapRight-left>=Math.max(w,85)) right=Math.min(right,gapRight);
+        else y=Math.max(top+Math.min(ah*0.35,Math.max(24,h*0.95)),Math.min(y,lr.top-r.top-h-10));
+      }
+    }
+    var pad=Math.min((right-left)/2,Math.max(w/2,44));
+    var x=Math.max(left+pad,Math.min(right-pad,relX*W));
+    return {w:w,h:h,x:x,y:y,mouthX:x-w*0.19,mouthY:y+h*0.88};
   }
   function updateAmuEffects(dt) {
     for (var i=amuEffects.length-1; i>=0; i--) {
@@ -587,7 +616,7 @@ button.ghost {
       var transformed=fx.kind === "bonus" && t>=0.60;
       var outfit=transformed ? costumeImages[fx.id] : null;
       var chew=t>=0 && t<0.60 ? Math.sin(t* Math.PI*2/0.24) : 0;
-      var rise=(1-Math.min(1,approach*2.5))*l.h;
+      var rise=(1-Math.min(1,approach*2.5))*Math.min(7,l.h*0.20);
       var bob=chew*l.h*0.055;
       ctx.save();
       ctx.globalAlpha=fade; ctx.imageSmoothingEnabled=false;
@@ -1104,13 +1133,17 @@ button.ghost {
 </script>
 
 <script>(()=>{const MODE="effect", API="https://katachan-ranking.mykaraoke-app.workers.dev/ranking"; const $=id=>document.getElementById(id); let locked=false,player='',name='',pending=null,busy=false,reading=false; const key='kata-ranking-'+MODE; try{player=localStorage.getItem('kata-ranking-id')||'';if(!player){player=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem('kata-ranking-id',player);}name=localStorage.getItem('kata-ranking-name')||'';pending=JSON.parse(localStorage.getItem(key)||'null');}catch(e){} $('rankName').value=name;name='';
-let displayedBest=0;function showBest(score=0){let local=0;try{local=Number(localStorage.getItem('spoon-best-effects'))||0;}catch(e){}displayedBest=Math.max(displayedBest,local,Number(score)||0);$('rankCurrentValue').textContent=displayedBest.toLocaleString('ja-JP');}
+let displayedBest=0;
+function titleTier(score){return Number(score)>500?2:Number(score)>100?1:0;}
+function titleText(tier){return tier===2?'もはやお前が魔王':tier===1?'かたちゃんのヒーロー':'';}
+function paintTitle(el,score,showEmpty){const tier=titleTier(score);el.dataset.tier=String(tier);el.hidden=!tier&&!showEmpty;el.textContent=tier?titleText(tier):'称号：未獲得（100超えで解放）';}
+function showBest(score=0){let local=0;try{local=Number(localStorage.getItem('spoon-best-effects'))||0;}catch(e){}displayedBest=Math.max(displayedBest,local,Number(score)||0);$('rankCurrentValue').textContent=displayedBest.toLocaleString('ja-JP');paintTitle($('rankMyTitle'),displayedBest,true);paintTitle($('overTitle'),displayedBest,false);if($('bestLine').textContent)$('bestLine').textContent='ベスト '+displayedBest;}
 function lock(n){name=n;locked=true;$('rankName').value=n;$('rankName').readOnly=true;try{localStorage.setItem('kata-ranking-name',n);}catch(e){}}
 function save(){if(locked)return name;name=$('rankName').value.trim().slice(0,24);return name;}
 function status(s){$('rankStatus').textContent=s;$('rankOverStatus').textContent=s;}
 async function send(){if(busy||!pending||!name||!player)return;busy=true;const sent=pending;try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:MODE,player,nickname:name,score:sent.score})});const data=await r.json();if(r.status===409){name='';status('この名前は使用済みです。別の名前を入力してください');return;}if(!r.ok)throw Error();lock(data.nickname);if(pending===sent){pending=null;try{localStorage.removeItem(key);}catch(e){}}status('記録を登録しました');}catch(e){status('未送信：接続後に再試行します');}finally{busy=false;}}
-async function refresh(){if(reading)return;reading=true;try{const r=await fetch(API+'?mode='+MODE+'&player='+encodeURIComponent(player),{cache:'no-store'});if(!r.ok)throw Error();const data=await r.json();if(data.profile)lock(data.profile.nickname);if(data.me)showBest(data.me.score);$('rankList').replaceChildren();data.top.forEach((v,i)=>{const li=document.createElement('li');li.textContent=v.nickname+' — '+v.score+'体'+(v.mine?'（あなた）':'');$('rankList').appendChild(li);});$('rankMe').textContent=data.me?'あなた：'+data.me.rank+'位 / '+data.me.score+'体':'まだ記録がありません';$('rankOverRank').textContent=$('rankMe').textContent;}catch(e){$('rankMe').textContent='ランキングに接続できません';}finally{reading=false;}}
-function open(){ $('rankSheet').hidden=false;refresh();} $('rankStart').onclick=()=>{$('rankCurrentScore').hidden=true;open();};$('rankOver').onclick=()=>{showBest();$('rankCurrentScore').hidden=false;open();};$('rankClose').onclick=()=>{$('rankSheet').hidden=true;};$('rankSave').onclick=async()=>{if(!save()){status('ニックネームを入力してください');return;}if(!pending&&!locked){pending={score:0};}await send();await refresh();};window.kataRankSubmit=async score=>{showBest(score);$('rankCurrentScore').hidden=false;if(!pending||score>pending.score)pending={score};try{localStorage.setItem(key,JSON.stringify(pending));}catch(e){}if(!name){status('ランキングからニックネームを登録できます');return;}await send();await refresh();};setInterval(async()=>{await send();if(!$('rankSheet').hidden||!$('over').hidden)await refresh();},5000);})();</script><script>
+async function refresh(){if(reading)return;reading=true;try{const r=await fetch(API+'?mode='+MODE+'&player='+encodeURIComponent(player),{cache:'no-store'});if(!r.ok)throw Error();const data=await r.json();if(data.profile)lock(data.profile.nickname);if(data.me)showBest(data.me.score);$('rankList').replaceChildren();data.top.forEach((v,i)=>{const li=document.createElement('li');li.textContent=v.nickname+' — '+v.score+'体'+(v.mine?'（あなた）':'');if(titleTier(v.score)){const badge=document.createElement('span');badge.className='kata-score-title';paintTitle(badge,v.score,false);li.appendChild(badge);}$('rankList').appendChild(li);});$('rankMe').textContent=data.me?'あなた：'+data.me.rank+'位 / '+data.me.score+'体':'まだ記録がありません';$('rankOverRank').textContent=$('rankMe').textContent;}catch(e){$('rankMe').textContent='ランキングに接続できません';}finally{reading=false;}}
+function open(){showBest(); $('rankSheet').hidden=false;refresh();} $('rankStart').onclick=()=>{$('rankCurrentScore').hidden=true;open();};$('rankOver').onclick=()=>{showBest();$('rankCurrentScore').hidden=false;open();};$('rankClose').onclick=()=>{$('rankSheet').hidden=true;};$('rankSave').onclick=async()=>{if(!save()){status('ニックネームを入力してください');return;}if(!pending&&!locked){pending={score:0};}await send();await refresh();};window.kataRankSubmit=async score=>{showBest(score);$('rankCurrentScore').hidden=false;if(!pending||score>pending.score)pending={score};try{localStorage.setItem(key,JSON.stringify(pending));}catch(e){}if(!name){status('ランキングからニックネームを登録できます');return;}await send();await refresh();};showBest();setInterval(async()=>{await send();if(!$('rankSheet').hidden||!$('over').hidden)await refresh();},5000);})();</script><script>
 (function(){
   'use strict';
   var btn=document.getElementById('btnInstallHome'), sheet=document.getElementById('installHomeSheet'), msg=document.getElementById('installHomeMessage'), close=document.getElementById('btnInstallClose');
