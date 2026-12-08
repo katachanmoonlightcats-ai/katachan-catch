@@ -163,7 +163,7 @@ button.ghost {
     <div class="cry" style="color:#a52b48">痛かった</div>
     <p class="score"><b id="finalScore">0</b>キャッチ</p>
     <p class="best" id="bestLine"></p>
-    <div id="overTitle" class="kata-score-title" hidden></div>
+    <div id="titleUnlockNotice" role="status" hidden>✦ 新称号獲得！ ✦</div><div id="overTitle" class="kata-score-title" hidden></div>
     <button class="go" id="btnRetry" type="button">もう一度</button><button class="ghost" id="rankOver" style="margin-top:8px">ランキング</button><div id="rankOverRank"></div><div id="rankOverStatus" role="status"></div>
   </section>
 
@@ -265,12 +265,53 @@ button.ghost {
   syncAfterLayout();
 })();
 </script><style id="kata-title-style">
-.kata-score-title{display:inline-block;max-width:100%;box-sizing:border-box;align-self:center;padding:4px 12px;border:1px solid #b58a47;border-radius:999px;background:#fff7e5;color:#84531b;font-weight:700;font-size:clamp(12px,3.6vw,16px);line-height:1.5;overflow-wrap:anywhere;text-align:center;}
-.kata-score-title[data-tier="2"]{border-color:#76518d;background:#f5edfc;color:#633a80;}
-#overTitle{margin:-18px 0 12px;}#rankMyTitle{margin:0 auto;}
-#rankMyTitle[data-tier="0"]{border-color:#ded9df;background:#faf9fb;color:#6c6f78;font-weight:400;}
-#rankList .kata-score-title{display:table;margin:5px 0 2px;font-size:12px;padding:2px 8px;}
-</style><section id="rankSheet" class="sheet" hidden style="z-index:20;touch-action:pan-y"><div class="card"><h2>ランキング</h2><div id="rankMyTitle" class="kata-score-title" aria-live="polite"></div><div id="rankCurrentScore" hidden style="text-align:center;margin:12px 0 18px;font-weight:bold;font-size:clamp(18px,4vw,24px)">あなたのベストスコアは<br><strong id="rankCurrentValue" style="font-size:clamp(40px,10vw,64px);color:#b45309;font-variant-numeric:tabular-nums"></strong><br>です！</div><label>公開ニックネーム（登録後変更不可・本名不要）<input id="rankName" maxlength="24" style="width:100%;font:inherit;box-sizing:border-box;user-select:text"></label><button class="ghost" id="rankSave">登録・送信</button><div id="rankStatus" role="status"></div><div id="rankMe"></div><ol id="rankList" style="max-height:35vh;overflow:auto;touch-action:pan-y"></ol><button class="ghost" id="rankClose">閉じる</button></div></section></main>
+/* Ornamental metal frames, drawn in CSS and inline vector art. */
+.kata-score-title{--metal:#f6d17b;--light:#fff4c5;--shade:#82511b;--base:#21180f;--mid:#54351b;--glow:#e9b85b;position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:min(100%,340px);max-width:100%;box-sizing:border-box;align-self:center;padding:8px 14px 10px;border:3px solid transparent;border-radius:12px;background:radial-gradient(ellipse at 50% 0%,var(--mid),transparent 75%) padding-box,linear-gradient(105deg,var(--base),#16121c 48%,var(--base)) padding-box,linear-gradient(135deg,var(--shade) 0%,var(--light) 24%,var(--metal) 42%,var(--shade) 60%,var(--light) 83%,var(--shade)) border-box;color:var(--light);text-align:center;box-shadow:inset 0 0 0 2px var(--base),inset 0 0 0 3px var(--metal),0 5px 12px #17102440;overflow:hidden;text-shadow:0 2px 2px #000b;line-height:1.25;overflow-wrap:anywhere;flex-shrink:0;}
+.kata-score-title[data-tier="2"]{--metal:#ca95f4;--light:#fae5ff;--shade:#694292;--base:#180d25;--mid:#5e2b76;--glow:#b16bfa;}
+.kata-score-title[data-tier="0"]{border:1px solid #ddd4dd;color:#766d77;background:#faf7fa;box-shadow:none;text-shadow:none;font-size:12px;padding:8px;}
+.kata-score-title[data-tier]:not([data-tier="0"])::before{content:"";position:absolute;inset:5px;border:1px solid var(--metal);border-radius:6px;opacity:.45;pointer-events:none;z-index:-1;background:repeating-linear-gradient(135deg,transparent 0 12px,#ffffff08 12px 13px,transparent 13px 24px);}
+.kata-score-title[data-tier]:not([data-tier="0"])::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 37%,#fff1 45%,#fff5 50%,transparent 63%);transform:translateX(-130%);z-index:2;}
+.kata-emblem{display:block;width:110px;height:45px;color:var(--metal);filter:drop-shadow(0 0 5px var(--glow));line-height:0;}
+.kata-emblem svg{display:block;width:100%;height:100%;}
+.kata-en{font:700 9px/1.2 system-ui,sans-serif;letter-spacing:.26em;color:var(--metal);}
+.kata-title-name{font-family:var(--font-display),serif;font-size:clamp(15px,4vw,22px);font-weight:700;line-height:1.35;}
+.kata-trim{width:80%;display:flex;align-items:center;justify-content:center;gap:7px;font-size:9px;color:var(--metal);line-height:1;}
+.kata-trim::before,.kata-trim::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,var(--metal));}.kata-trim::after{transform:rotate(180deg);}
+@keyframes kata-metal-sweep{0%,65%{transform:translateX(-130%)}90%,100%{transform:translateX(130%)}}
+@keyframes kata-aura{0%,100%{filter:drop-shadow(0 0 3px #a45de46e)}50%{filter:drop-shadow(0 0 8px #c48affb0)}}
+@keyframes kata-unlock{0%{opacity:0;transform:scale(.78)}60%{opacity:1;transform:scale(1.035)}100%{opacity:1;transform:scale(1)}}
+#rankMyTitle[data-tier="1"]::after,#rankMyTitle[data-tier="2"]::after,#overTitle[data-tier="1"]::after,#overTitle[data-tier="2"]::after{animation:kata-metal-sweep 5s ease-in-out infinite;}
+#rankMyTitle[data-tier="2"],#overTitle[data-tier="2"]{animation:kata-aura 3.6s ease-in-out infinite;}
+#over[data-new-title="true"] #overTitle{animation:kata-unlock .65s cubic-bezier(.2,.8,.2,1) both;}
+#over[data-new-title="true"] #overTitle::after{animation:kata-metal-sweep 2.3s ease-out 1;}
+#titleUnlockNotice{font-size:12px;font-weight:800;letter-spacing:.13em;color:#fff6cf;background:#33203f;border:1px solid #e2bc75;border-radius:999px;padding:4px 14px;margin:0 0 5px;box-shadow:0 2px 8px #0003;}
+#over{overflow-y:auto;justify-content:safe center;touch-action:pan-y;padding-bottom:max(12px,env(safe-area-inset-bottom,0px));padding-top:12px;}
+#over .best{margin-bottom:8px;}#over .cry{margin-bottom:clamp(5px,2vh,18px);}
+#overTitle{margin:0 0 9px;width:min(100%,315px);}
+#rankMyTitle{margin:5px auto 12px;}
+#rankList{list-style:none;margin:10px 0;padding:5px 4px 10px;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;}
+#rankList li{--rank-accent:#d8ccd9;--rank-bg:#fff;display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:5px 8px;border:1px solid var(--rank-accent);border-radius:12px;padding:9px 8px;box-shadow:0 2px 5px #35233f0c;background:var(--rank-bg);color:#302737;flex-shrink:0;overflow-wrap:anywhere;}
+#rankList li[data-place="1"]{--rank-accent:#c7a04f;--rank-bg:linear-gradient(120deg,#fff8de,#fffdf8 55%,#f8edcf);box-shadow:0 2px 8px #b3894030;}
+#rankList li[data-place="2"]{--rank-accent:#a6b2c2;--rank-bg:linear-gradient(120deg,#eaf0f6,#fff 60%,#e6ebf1);}
+#rankList li[data-place="3"]{--rank-accent:#c69a7c;--rank-bg:linear-gradient(120deg,#fae9dd,#fff 60%,#f4e2d7);}
+#rankList li[data-mine="true"]{outline:2px solid #bb6c94;outline-offset:1px;}
+.kata-rank-place{display:flex;flex-direction:column;justify-content:center;align-items:center;color:#716479;font:800 18px/1.1 system-ui,sans-serif;font-variant-numeric:tabular-nums;}
+.kata-rank-place small{font:700 9px/1.3 system-ui,sans-serif;letter-spacing:.06em;}
+#rankList li[data-place="1"] .kata-rank-place{color:#8b601b;}#rankList li[data-place="2"] .kata-rank-place{color:#52667f;}#rankList li[data-place="3"] .kata-rank-place{color:#9d5635;}
+.kata-rank-name{font-weight:700;font-size:14px;min-width:0;overflow-wrap:anywhere;}.kata-rank-name small{display:block;font-size:10px;color:#a8527a;}
+.kata-rank-score{font:800 clamp(15px,4vw,23px)/1.1 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;}.kata-rank-score small{font-size:10px;font-weight:600;}
+#rankList .kata-score-title{grid-column:2 / -1;justify-self:stretch;width:100%;margin:2px 0 0;padding:5px 6px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 5px;text-align:center;border-width:2px;box-shadow:inset 0 0 0 1px var(--base),0 2px 5px #17102430;}
+#rankList .kata-emblem{grid-row:1 / 3;width:44px;height:28px;filter:none;}
+#rankList .kata-en{font-size:8px;letter-spacing:.12em;}
+#rankList .kata-title-name{font-size:clamp(11px,3vw,15px);}
+#rankList .kata-trim{display:none;}
+#rankList .kata-score-title::after{display:none;}
+#rankPagination{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:8px 0 12px;}
+#rankPagination button{font-size:12px;min-height:36px;padding:6px 12px;}
+#rankPageStatus{width:100%;font-size:12px;text-align:center;color:#706577;}
+@media(max-height:570px){#overTitle{padding:4px 10px 6px;}#overTitle .kata-emblem{height:30px;}#over .cry{margin-bottom:4px;font-size:22px;}}
+@media(prefers-reduced-motion:reduce){.kata-score-title,.kata-score-title::after{animation:none!important;}}
+</style><section id="rankSheet" class="sheet" hidden style="z-index:20;touch-action:pan-y"><div class="card"><h2>ランキング</h2><div id="rankCurrentScore" hidden style="text-align:center;margin:12px 0 18px;font-weight:bold;font-size:clamp(18px,4vw,24px)">あなたのベストスコアは<br><strong id="rankCurrentValue" style="font-size:clamp(40px,10vw,64px);color:#b45309;font-variant-numeric:tabular-nums"></strong><br>です！</div><div id="rankMyTitle" class="kata-score-title" aria-live="polite"></div><label>公開ニックネーム（登録後変更不可・本名不要）<input id="rankName" maxlength="24" style="width:100%;font:inherit;box-sizing:border-box;user-select:text"></label><button class="ghost" id="rankSave">登録・送信</button><div id="rankStatus" role="status"></div><div id="rankMe"></div><ol id="rankList" style="max-height:35vh;overflow:auto;touch-action:pan-y"></ol><div id="rankPagination"><div id="rankPageStatus" role="status"></div><button class="ghost" id="rankMore" type="button" hidden>続きを読み込む</button><button class="ghost" id="rankReload" type="button">一覧を更新</button></div><button class="ghost" id="rankClose">閉じる</button></div></section></main>
 
 <script>
 (function () {
@@ -495,6 +536,7 @@ button.ghost {
     else stopAllBgm();
   });
   function startGame() {
+    document.getElementById("over").dataset.newTitle="false"; document.getElementById("titleUnlockNotice").hidden=true;
     try { gameOverSound.pause(); gameOverSound.currentTime = 0; } catch (e) {}
     playSelectedBgm(true);
     if (endReached()) { enterEnd(); return; }
@@ -1136,14 +1178,23 @@ button.ghost {
 let displayedBest=0;
 function titleTier(score){return Number(score)>500?2:Number(score)>100?1:0;}
 function titleText(tier){return tier===2?'もはやお前が魔王':tier===1?'かたちゃんのヒーロー':'';}
-function paintTitle(el,score,showEmpty){const tier=titleTier(score);el.dataset.tier=String(tier);el.hidden=!tier&&!showEmpty;el.textContent=tier?titleText(tier):'称号：未獲得（100超えで解放）';}
+function paintTitle(el,score,showEmpty){const tier=titleTier(score);if(el.dataset.tier===String(tier)&&el.hasChildNodes()){el.hidden=!tier&&!showEmpty;return;}el.dataset.tier=String(tier);el.hidden=!tier&&!showEmpty;el.replaceChildren();if(!tier){el.textContent='称号：未獲得（100超えで解放）';return;}
+const emblem=document.createElement('span');emblem.className='kata-emblem';emblem.setAttribute('aria-hidden','true');
+const wings=tier===2?'<path d="M37 28 21 8 23 25 5 19 13 35 32 38 40 44M93 28 109 8 107 25 125 19 117 35 98 38 90 44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M37 29 20 16 30 33 16 29 34 40M93 29 110 16 100 33 114 29 96 40" fill="currentColor" opacity=".46"/>':'<path d="M40 32Q16 35 5 9Q21 21 38 23L16 7Q33 10 44 23M90 32Q114 35 125 9Q109 21 92 23L114 7Q97 10 86 23" fill="currentColor" opacity=".8"/><path d="M9 17 34 32M121 17 96 32M20 10 43 24M110 10 87 24" stroke="#fff5" fill="none"/>';
+const crest=tier===2?'<path d="M44 16 56 24 65 9 74 24 86 16 80 39 50 39Z" fill="currentColor" stroke="#fff9" stroke-width="1.1"/><path d="M52 35H78M65 20 70 29 65 34 60 29Z" fill="#311749" stroke="#fff8"/><path d="M45 43H85L81 47H49Z" fill="currentColor"/>':'<path d="M65 6 84 15 80 36 65 49 50 36 46 15Z" fill="currentColor" stroke="#fff9" stroke-width="1.2"/><path d="M65 12 78 18 75 33 65 42 55 33 52 18Z" fill="#71501c" stroke="#fff9"/><path d="M65 16 68 24 77 24 70 29 73 38 65 33 57 38 60 29 53 24 62 24Z" fill="#fff0b3"/>';
+emblem.innerHTML='<svg viewBox="0 0 130 52" xmlns="http://www.w3.org/2000/svg" fill="none"><path d="M65 1 91 13 92 37 65 51 38 37 39 13Z" stroke="currentColor" opacity=".38"/><circle cx="65" cy="26" r="24" stroke="currentColor" stroke-dasharray="2 3" opacity=".6"/>'+wings+crest+'<path d="M12 38l3 3-3 3-3-3zM118 38l3 3-3 3-3-3z" fill="currentColor"/></svg>';el.appendChild(emblem);
+for(const [cls,text] of [['kata-en',tier===2?'DEMON KING':'HERO'],['kata-title-name',titleText(tier)],['kata-trim','◆']]){const part=document.createElement('span');part.className=cls;part.textContent=text;if(cls!=='kata-title-name')part.setAttribute('aria-hidden','true');el.appendChild(part);}}
 function showBest(score=0){let local=0;try{local=Number(localStorage.getItem('spoon-best-effects'))||0;}catch(e){}displayedBest=Math.max(displayedBest,local,Number(score)||0);$('rankCurrentValue').textContent=displayedBest.toLocaleString('ja-JP');paintTitle($('rankMyTitle'),displayedBest,true);paintTitle($('overTitle'),displayedBest,false);if($('bestLine').textContent)$('bestLine').textContent='ベスト '+displayedBest;}
 function lock(n){name=n;locked=true;$('rankName').value=n;$('rankName').readOnly=true;try{localStorage.setItem('kata-ranking-name',n);}catch(e){}}
 function save(){if(locked)return name;name=$('rankName').value.trim().slice(0,24);return name;}
 function status(s){$('rankStatus').textContent=s;$('rankOverStatus').textContent=s;}
 async function send(){if(busy||!pending||!name||!player)return;busy=true;const sent=pending;try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:MODE,player,nickname:name,score:sent.score})});const data=await r.json();if(r.status===409){name='';status('この名前は使用済みです。別の名前を入力してください');return;}if(!r.ok)throw Error();lock(data.nickname);if(pending===sent){pending=null;try{localStorage.removeItem(key);}catch(e){}}status('記録を登録しました');}catch(e){status('未送信：接続後に再試行します');}finally{busy=false;}}
-async function refresh(){if(reading)return;reading=true;try{const r=await fetch(API+'?mode='+MODE+'&player='+encodeURIComponent(player),{cache:'no-store'});if(!r.ok)throw Error();const data=await r.json();if(data.profile)lock(data.profile.nickname);if(data.me)showBest(data.me.score);$('rankList').replaceChildren();data.top.forEach((v,i)=>{const li=document.createElement('li');li.textContent=v.nickname+' — '+v.score+'体'+(v.mine?'（あなた）':'');if(titleTier(v.score)){const badge=document.createElement('span');badge.className='kata-score-title';paintTitle(badge,v.score,false);li.appendChild(badge);}$('rankList').appendChild(li);});$('rankMe').textContent=data.me?'あなた：'+data.me.rank+'位 / '+data.me.score+'体':'まだ記録がありません';$('rankOverRank').textContent=$('rankMe').textContent;}catch(e){$('rankMe').textContent='ランキングに接続できません';}finally{reading=false;}}
-function open(){showBest(); $('rankSheet').hidden=false;refresh();} $('rankStart').onclick=()=>{$('rankCurrentScore').hidden=true;open();};$('rankOver').onclick=()=>{showBest();$('rankCurrentScore').hidden=false;open();};$('rankClose').onclick=()=>{$('rankSheet').hidden=true;};$('rankSave').onclick=async()=>{if(!save()){status('ニックネームを入力してください');return;}if(!pending&&!locked){pending={score:0};}await send();await refresh();};window.kataRankSubmit=async score=>{showBest(score);$('rankCurrentScore').hidden=false;if(!pending||score>pending.score)pending={score};try{localStorage.setItem(key,JSON.stringify(pending));}catch(e){}if(!name){status('ランキングからニックネームを登録できます');return;}await send();await refresh();};showBest();setInterval(async()=>{await send();if(!$('rankSheet').hidden||!$('over').hidden)await refresh();},5000);})();</script><script>
+let nextOffset=null, expanded=false;
+function pageUI(message){$('rankPageStatus').textContent=message;$('rankMore').hidden=nextOffset===null;$('rankMore').disabled=reading;$('rankReload').disabled=reading;}
+function drawRankRows(rows,offset){const list=$('rankList');for(let i=0;i<rows.length;i++){const v=rows[i],place=offset+i+1,li=document.createElement('li');li.value=place;li.dataset.place=String(place);li.dataset.mine=String(Boolean(v.mine));const rank=document.createElement('div');rank.className='kata-rank-place';const mark=document.createElement('small');mark.textContent=place===1?'♛ GOLD':place===2?'SILVER':place===3?'BRONZE':'RANK';rank.append(mark,document.createTextNode(String(place)));const name=document.createElement('div');name.className='kata-rank-name';name.textContent=v.nickname;if(v.mine){const me=document.createElement('small');me.textContent='あなた';name.appendChild(me);}const score=document.createElement('div');score.className='kata-rank-score';score.textContent=Number(v.score).toLocaleString('ja-JP');const unit=document.createElement('small');unit.textContent='体';score.appendChild(unit);li.append(rank,name,score);if(titleTier(v.score)){const badge=document.createElement('div');badge.className='kata-score-title';paintTitle(badge,v.score,false);li.appendChild(badge);}list.appendChild(li);}}
+async function refresh(append=false,force=false){if(reading)return;const visible=!$('rankSheet').hidden;const updateList=visible&&(append||force||!expanded);if(append&&nextOffset===null)return;const offset=append?nextOffset:0;reading=true;if(visible)pageUI('読み込み中…');try{const r=await fetch(API+'?mode='+MODE+'&player='+encodeURIComponent(player)+'&offset='+offset,{cache:'no-store'});if(!r.ok)throw Error();const data=await r.json();if(data.profile)lock(data.profile.nickname);if(data.me)showBest(data.me.score);if(updateList){const list=$('rankList');if(!append){list.replaceChildren();list.scrollTop=0;expanded=false;}drawRankRows(data.top,offset);nextOffset=Number.isSafeInteger(data.nextOffset)&&data.nextOffset>offset?data.nextOffset:null;if(append)expanded=true;} $('rankMe').textContent=data.me?'あなた：'+data.me.rank+'位 / '+data.me.score+'体':'まだ記録がありません';$('rankOverRank').textContent=$('rankMe').textContent;if(visible){const n=$('rankList').children.length;pageUI(n+'人表示'+(nextOffset!==null?'・続きあり':'・'+(Object.prototype.hasOwnProperty.call(data,'nextOffset')?'全件表示':'Worker更新が必要な場合があります'))+(expanded?'（一覧の更新は更新ボタン）':''));}}catch(e){$('rankMe').textContent='ランキングに接続できません';if(visible)pageUI('読み込みに失敗しました。更新または続きを読み込むボタンで再試行してください。');}finally{reading=false;$('rankMore').disabled=false;$('rankReload').disabled=false;}}
+$('rankMore').onclick=()=>refresh(true);$('rankReload').onclick=()=>refresh(false,true);
+function open(){showBest(); $('rankSheet').hidden=false;refresh(false,true);} $('rankStart').onclick=()=>{$('rankCurrentScore').hidden=true;open();};$('rankOver').onclick=()=>{showBest();$('rankCurrentScore').hidden=false;open();};$('rankClose').onclick=()=>{$('rankSheet').hidden=true;};$('rankSave').onclick=async()=>{if(!save()){status('ニックネームを入力してください');return;}if(!pending&&!locked){pending={score:0};}await send();await refresh();};window.kataRankSubmit=async score=>{const previous=titleTier(displayedBest);showBest(score);const unlocked=titleTier(displayedBest)>previous&&titleTier(score)>previous;$('over').dataset.newTitle=String(unlocked);$('titleUnlockNotice').hidden=!unlocked;$('rankCurrentScore').hidden=false;if(!pending||score>pending.score)pending={score};try{localStorage.setItem(key,JSON.stringify(pending));}catch(e){}if(!name){status('ランキングからニックネームを登録できます');return;}await send();await refresh();};showBest();setInterval(async()=>{await send();if(!$('rankSheet').hidden||!$('over').hidden)await refresh();},5000);})();</script><script>
 (function(){
   'use strict';
   var btn=document.getElementById('btnInstallHome'), sheet=document.getElementById('installHomeSheet'), msg=document.getElementById('installHomeMessage'), close=document.getElementById('btnInstallClose');
